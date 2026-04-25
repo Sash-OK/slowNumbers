@@ -1,134 +1,164 @@
-(function ($) {
+{
+    const formatValue = (value, shouldFormat = false) => {
+        const numValue = value.toString();
 
-    var timers = [],
-        initItems = 0,
-        methods = {
-            init: function (options) {
+        if (!shouldFormat) {
+            return numValue;
+        }
 
-                var settings = $.extend({
-                    start: 0,
-                    end: 0,
-                    format: false
-                }, options);
+        return numValue.replace(/(\d)(?=(\d{3})+(\D|$))/g, '$1 ');
+    };
 
-                return this.each(function () {
+    const getStep = (diff) => {
+        switch (diff.toString().length) {
+            case 1:
+            case 2:
+                return 1;
+            case 3:
+                return 11;
+            case 4:
+                return 111;
+            case 5:
+                return 1111;
+            case 6:
+                return 11111;
+            case 7:
+                return 111111;
+            case 8:
+                return 1111111;
+            case 9:
+                return 11111111;
+            default:
+                return 111111111;
+        }
+    };
 
-                    var $this = $(this),
-                        isFormat = settings.format,
-                        numValue = settings.start.toString();
+    const normalizeInteger = (value) => {
+        if (typeof value === 'number') {
+            return Math.trunc(value);
+        }
 
-                    if (isFormat) {
-                        numValue = numValue.replace(/(\d)(?=(\d{3})+(\D|$))/g, '$1 ');
-                    }
+        if (typeof value === 'string') {
+            return parseInt(value, 10);
+        }
 
-                    $this.prop('slowNumbersValue', settings.start);
-                    $this.text(numValue);
-                    $this.prop('slowNumbersId', initItems);
+        return NaN;
+    };
 
-                    initItems++;
-                });
-            },
-            stop: function () {
-                return this.each(function () {
+    const normalizeElements = (target, root = document) => {
+        if (typeof target === 'string') {
+            return Array.from(root.querySelectorAll(target));
+        }
 
-                    var id = $(this).prop('slowNumbersId');
+        if (target instanceof Element) {
+            return [target];
+        }
 
-                    clearTimeout(timers[id]);
-                })
-            },
-            update: function (opt) {
+        return Array.from(target);
+    };
 
-                return this.each(function () {
-                    var $this = $(this),
-                        timeDelta = 0,
-                        tId = $this.prop('slowNumbersId'),
-                        time = 0,
-                        start = parseInt(opt.start) || parseInt($this.prop('slowNumbersValue')) || 0,
-                        end = parseInt(opt.end),
-                        slowSpeed = parseFloat(opt.slowSpeed) / 100 || 0.1,
-                        isFormat = opt.format || false;
+    class SlowNumber {
+        constructor(element, options = {}) {
+            this.element = element;
+            this.timer = undefined;
+            this.value = normalizeInteger(options.start);
+            this.format = options.format ?? false;
 
-                    clearTimeout(timers[tId]);
-
-                    if (isNaN(end)) {
-                        console.error('Конечное число не может быть равно - NaN!');
-                    } else {
-                        insertValue();
-                    }
-
-                    function insertValue() {
-                        var numValue = start.toString();
-
-                        if (isFormat) {
-                            numValue = numValue.replace(/(\d)(?=(\d{3})+(\D|$))/g, '$1 ');
-                        }
-
-                        $this.prop('slowNumbersValue', start.toString());
-                        $this.text(numValue);
-
-                        timers[tId] = setTimeout(function () {
-                            var diff = Math.abs(end - start),
-                                diffLength = diff.toString().length,
-                                step = 0;
-
-                            if (diff !== 0) {
-                                timeDelta = Math.floor((1000 / diff) - time);
-
-                                switch (diffLength) {
-                                    case 1:
-                                    case 2:
-                                        step = 1;
-                                        break;
-                                    case 3:
-                                        step = 11;
-                                        break;
-                                    case 4:
-                                        step = 111;
-                                        break;
-                                    case 5:
-                                        step = 1111;
-                                        break;
-                                    case 6:
-                                        step = 11111;
-                                        break;
-                                    case 7:
-                                        step = 111111;
-                                        break;
-                                    case 8:
-                                        step = 1111111;
-                                        break;
-                                    case 9:
-                                        step = 11111111;
-                                        break;
-                                    default: step = 111111111;
-                                }
-
-                                if (end > start) {
-                                    start += step;
-                                } else {
-                                    start -= step;
-                                }
-
-                                time += Math.floor(timeDelta * slowSpeed);
-
-                                insertValue();
-                            } else {
-                                clearTimeout(timers[tId]);
-                            }
-                        }, time);
-                    }
-                });
+            if (Number.isNaN(this.value)) {
+                this.value = 0;
             }
-        };
 
-    $.fn.slowNumbers = function (method) {
+            this.render();
+        }
 
-        if (methods[method]) {
-            return methods[method].apply(this, Array.prototype.slice.call(arguments, 1));
-        } else if (typeof method === 'object' || !method) {
-            return methods.init.apply(this, arguments);
-        } else {
-            $.error('Метод с именем ' + method + ' не существует для jQuery.tooltip');
+        update(options) {
+            const end = normalizeInteger(options.end);
+
+            this.stop();
+
+            if (Number.isNaN(end)) {
+                throw new TypeError('SlowNumbers: end must be a number or numeric string.');
+            }
+
+            const slowSpeed = parseFloat(options.slowSpeed?.toString() ?? '') / 100 || 0.1;
+            let start = normalizeInteger(options.start);
+            let time = 0;
+
+            if (Number.isNaN(start)) {
+                start = this.value;
+            }
+
+            this.value = start;
+            this.format = options.format ?? this.format;
+
+            const insertValue = () => {
+                this.value = start;
+                this.render();
+
+                this.timer = setTimeout(() => {
+                    const diff = Math.abs(end - start);
+
+                    if (diff === 0) {
+                        this.stop();
+                        return;
+                    }
+
+                    const step = Math.min(getStep(diff), diff);
+
+                    if (end > start) {
+                        start += step;
+                    } else {
+                        start -= step;
+                    }
+
+                    const timeDelta = Math.floor(1000 / diff - time);
+                    time += Math.floor(timeDelta * slowSpeed);
+
+                    insertValue();
+                }, Math.max(0, time));
+            };
+
+            insertValue();
+            return this;
+        }
+
+        stop() {
+            if (this.timer) {
+                clearTimeout(this.timer);
+                this.timer = undefined;
+            }
+
+            return this;
+        }
+
+        getValue() {
+            return this.value;
+        }
+
+        render() {
+            this.element.textContent = formatValue(this.value, this.format);
         }
     }
-})(jQuery);
+
+    class SlowNumbers {
+        constructor(target, options = {}, root = document) {
+            this.items = normalizeElements(target, root).map((element) => new SlowNumber(element, options));
+        }
+
+        update(options) {
+            this.items.forEach((item) => item.update(options));
+            return this;
+        }
+
+        stop() {
+            this.items.forEach((item) => item.stop());
+            return this;
+        }
+    }
+
+    const slowNumbers = (target, options = {}, root = document) => new SlowNumbers(target, options, root);
+
+    globalThis.slowNumbers = slowNumbers;
+    globalThis.SlowNumber = SlowNumber;
+    globalThis.SlowNumbers = SlowNumbers;
+}

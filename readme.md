@@ -6,43 +6,74 @@
 npm install slow-numbers
 ```
 
-## Подключение
+## Version 2: npm + TypeScript without jQuery
+
+The package is built from TypeScript and exposes types through the `types` field.
+
+```typescript
+import slowNumbers from 'slow-numbers';
+
+const counter = slowNumbers('.js-result', {
+  start: 1000,
+  format: true
+});
+
+counter.update({
+  end: 5000,
+  slowSpeed: 5,
+  format: true
+});
+```
+
+You can also work directly with an element:
+
+```typescript
+import { SlowNumber } from 'slow-numbers';
+
+const element = document.querySelector('.js-result');
+
+if (element) {
+  const counter = new SlowNumber(element, { start: 1000 });
+  counter.update({ end: 5000 });
+  counter.stop();
+}
+```
+
+## Browser Usage
 
 ```html
-<!-- Требуется библиотека JQuery 1.12.4 и выше -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
 <script src="js/slowNumbers.js"></script>
 ```
 
-## Начальная инициализация
-Необходима для того, чтобы отсчет пошел с указанного числа при загрузке страницы, а не с 0
+## Initial Setup
+Use this when the counter should start from a specific number on page load instead of 0.
 ```javascript
-$(document).ready(function(){
-  $(selector).slowNumbers({
+document.addEventListener('DOMContentLoaded', () => {
+  const counter = slowNumbers(selector, {
     start: 1000
   });
 });
 ```
 
-### Обновление числа
+### Updating the Number
 
 ```javascript
-$(selector).slowNumbers('update', {
+counter.update({
     end: 5000
 });
 ```
 
-### Необязательные параметры
+### Optional Parameters
 
 ```javascript
-$(selector).slowNumbers('update', {
-    format: true, // Разделение числа 10000000 => 10 000 000
-    slowSpeed: 5 // Скорость земедления, чем выше тем медленнее
+counter.update({
+    format: true, // Splits 10000000 into 10 000 000
+    slowSpeed: 5 // Slowdown speed: higher values make the animation slower
 });
 ```
 
-### Остановка анимации
+### Stopping the Animation
 
 ```javascript
-$(selector).slowNumbers('stop');
+counter.stop();
 ```

@@ -1,23 +1,45 @@
 {
   "name": "slow-numbers",
-  "version": "1.0.0",
-  "description": "[Demo page](https://sash-ok.github.io/slowNumbers/)",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Typed vanilla JavaScript plugin for animated number transitions.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./browser": "./js/slowNumbers.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "js/slowNumbers.js",
+    "readme.md"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build",
+    "test": "npm run build"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sash-OK/slowNumbers.git"
   },
-  "keywords": [],
+  "keywords": [
+    "numbers",
+    "animation",
+    "typescript"
+  ],
   "author": "",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/Sash-OK/slowNumbers/issues"
   },
   "homepage": "https://github.com/Sash-OK/slowNumbers#readme",
-  "dependencies": {
-    "jquery": "^1.12.4"
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }

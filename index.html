@@ -8,7 +8,6 @@
           content="ie=edge">
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
     <script src="js/slowNumbers.js"></script>
     <title>Document</title>
     <style>
@@ -147,72 +146,65 @@
     </div>
 
     <script>
-        $(function () {
+        document.addEventListener('DOMContentLoaded', () => {
+            const getValue = (selector) => document.querySelector(selector).value;
 
             // Example 1
-            $('.js-result-1').slowNumbers({
+            const result1 = slowNumbers('.js-result-1', {
                 start: 5500,
                 format: true
             });
-            
-            $('.js-example-1').on('change', function () {
-                var $inputs = $(this).find('input[type="checkbox"]'),
-                    speed = $('.js-speed-1').val(),
-                    valSum = 0;
 
-                $inputs.each(function (i, input) {
-                    
+            document.querySelector('.js-example-1').addEventListener('change', (event) => {
+                const inputs = event.currentTarget.querySelectorAll('input[type="checkbox"]');
+                const speed = getValue('.js-speed-1');
+                let valSum = 0;
+
+                inputs.forEach((input) => {
                     if (input.checked) {
-                        valSum += parseInt(input.value);
+                        valSum += parseInt(input.value, 10);
                     }
                 });
-                
-                $('.js-result-1').slowNumbers('update', {
+
+                result1.update({
                     end: valSum,
                     slowSpeed: speed,
                     format: true
-                })
+                });
             });
 
             // Example 2
-            $('.js-result-2').slowNumbers();
-            
-            $('.js-start-2').on('click', function (e) {
-                e.preventDefault();
-                var endVal = $('.js-example-2').val(),
-                    speed = $('.js-speed-2').val();
+            const result2 = slowNumbers('.js-result-2');
 
-                $('.js-result-2').slowNumbers('update', {
-                    end: endVal,
-                    slowSpeed: speed,
+            document.querySelector('.js-start-2').addEventListener('click', (event) => {
+                event.preventDefault();
+
+                result2.update({
+                    end: getValue('.js-example-2'),
+                    slowSpeed: getValue('.js-speed-2'),
                     format: true
                 });
             });
-            
-            $('.js-stop-2').on('click', function (e) {
-                e.preventDefault();
 
-                $('.js-result-2').slowNumbers('stop');
+            document.querySelector('.js-stop-2').addEventListener('click', (event) => {
+                event.preventDefault();
+                result2.stop();
             });
 
             // Example 3
-            $('.js-result-3').slowNumbers();
+            const result3 = slowNumbers('.js-result-3');
 
-            $('.js-example-3').on('keyup', function () {
-                var endVal = $(this).val(),
-                    speed = $('.js-speed-3').val();
-
-                $('.js-result-3').slowNumbers('update', {
-                    end: endVal,
-                    slowSpeed: speed,
+            document.querySelector('.js-example-3').addEventListener('keyup', (event) => {
+                result3.update({
+                    end: event.currentTarget.value,
+                    slowSpeed: getValue('.js-speed-3'),
                     format: true
                 });
             });
 
-            $('.js-stop-3').on('click', function (e) {
-                e.preventDefault();
-
-                $('.js-result-3').slowNumbers('stop');
+            document.querySelector('.js-stop-3').addEventListener('click', (event) => {
+                event.preventDefault();
+                result3.stop();
             });
         });
     </script>
